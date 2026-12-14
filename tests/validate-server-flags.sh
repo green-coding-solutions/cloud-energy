@@ -1,6 +1,6 @@
 #!/bin/bash
 
-params="--cpu-chips=2 --cpu-freq=2000 --cpu-threads=224 --cpu-cores=112 --release-year=2023 --tdp=350 --ram=256 --cpu-make=intel --silent --dump"
+params="--cpu-chips=2 --split-chips --cpu-freq=2000 --cpu-threads=224 --cpu-cores=112 --release-year=2023 --tdp=350 --ram=256 --cpu-make=intel --silent --dump"
 actual_file="tmp/actual_start.txt"
 expected_file="tmp/expected_start.txt"
 

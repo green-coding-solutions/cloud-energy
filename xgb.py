@@ -16,20 +16,20 @@ logger.setLevel(logging.INFO)
 
 MIN_POWER_WATTS = 0.01
 
-def train_model(cpu_chips, Z):
+def train_model(Z, split_chips, cpu_chips):
 
     df = pd.read_csv(f"{os.path.dirname(os.path.abspath(__file__))}/spec-power-data/data/spec_data_cleaned.csv")
 
     X = df.copy()
     X = pd.get_dummies(X, columns=['CPUMake', 'FormFactor', 'Vendor', 'PowerProfile'])
 
-    if cpu_chips:
-        logger.info('Training data will be restricted to the following amount of chips: %d', cpu_chips)
+    if split_chips:
+        logger.info('Training data will be restricted to the following amount of chips: %d', split_chips)
 
         X = X[X.CPUChips == cpu_chips] # Fit a model for every amount of CPUChips
 
     if X.empty:
-        raise RuntimeError(f"The training data does not contain any servers with a chips amount ({cpu_chips}). Please select a different amount.")
+        raise RuntimeError(f"The training data does not contain any servers with a chips amount ({split_chips}). Please select a different amount.")
 
     y = X.power
 
@@ -92,7 +92,11 @@ if __name__ == '__main__':
 
     parser = argparse.ArgumentParser()
 
-    parser.add_argument('--cpu-chips', type=int, help='Number of CPU chips')
+    parser.add_argument('--cpu-chips', type=int, help='Number of CPU chips. Used as a model feature unless --split-chips is set')
+    parser.add_argument('--split-chips',
+        action='store_true',
+        help='Train only on machines with the same amount of chips as --cpu-chips instead of using it as a model feature'
+    )
     parser.add_argument('--cpu-freq', type=int, help='CPU frequency')
     parser.add_argument('--cpu-threads', type=int, help='Number of CPU threads')
     parser.add_argument('--cpu-cores', type=int, help='Number of CPU cores')
@@ -162,6 +166,9 @@ if __name__ == '__main__':
         args.cpu_make = args.cpu_make or data['make']
         args.cpu_chips = args.cpu_chips or data['chips']
 
+    if args.split_chips and not args.cpu_chips:
+        parser.error('--split-chips needs --cpu-chips (or --auto to detect it)')
+
     if not args.vhost_ratio:
         args.vhost_ratio = 1.0
 
@@ -176,6 +183,7 @@ if __name__ == '__main__':
         sys.exit(1)
 
     Z = pd.DataFrame.from_dict({
+        'CPUChips': [None if args.split_chips else args.cpu_chips],
         'HW_CPUFreq' : [args.cpu_freq],
         'CPUThreads': [args.cpu_threads],
         'CPUCores': [args.cpu_cores],
@@ -194,13 +202,13 @@ if __name__ == '__main__':
 
     Z = Z.dropna(axis=1)
 
-    if list(Z.columns) == ['utilization'] and not args.cpu_chips:
+    if list(Z.columns) == ['utilization'] and not args.split_chips:
         logger.warning('No machine parameters were supplied. The output is the average of all machines in the training data and not an estimate for this machine. Use --auto to detect them.')
 
 
     logger.info('vHost ratio is set to %s', args.vhost_ratio)
 
-    trained_model = train_model(args.cpu_chips, Z)
+    trained_model = train_model(Z, args.split_chips, args.cpu_chips)
 
     logger.info('Infering all predictions to dictionary')
 

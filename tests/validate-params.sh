@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Run xgb.py with --dump and capture output
-output=$(python3 ../xgb.py --cpu-chips=2 --cpu-freq=3300 --cpu-threads=48 --cpu-cores=24 --release-year=2019 --tdp=165 --ram=384 --cpu-make="intel" --vhost-ratio=0.04167 --dump-hashmap)
+output=$(python3 ../xgb.py --cpu-chips=2 --split-chips --cpu-freq=3300 --cpu-threads=48 --cpu-cores=24 --release-year=2019 --tdp=165 --ram=384 --cpu-make="intel" --vhost-ratio=0.04167 --dump-hashmap)
 exit_code=$?
 output_file="tmp/output.txt"
 expected_file="tmp/expected_start.txt"
