@@ -80,8 +80,9 @@ To update the training data:
 2. Bump the `spec-power-data` pointer here.
 3. Update the expected values in `tests/validate-*.sh`.
 
-The current training data has 489 machines (`CPUMake`: 300 `intel`, 182 `amd`, 6 `ampere`, 1 `nvidia`). The raw data
-has 924 results, but the pipeline drops all hardware older than 2018. The previous data (619 machines, built in 2022)
+The current training data has 530 machines (`CPUMake`: 332 `intel`, 191 `amd`, 6 `ampere`, 1 `nvidia`). The raw data
+has 931 results, but the pipeline drops all CPUs before Skylake: hardware older than 2016 and, by name, Haswell / Broadwell
+(Xeon E5 / E7 v3 and v4). The previous data (619 machines, built in 2022)
 is kept in `spec-power-data/data/legacy/`.
 
 `xgb.py`, `ols.py`, the research scripts, the tests, CI (`submodules: true`) and the Docker image all read

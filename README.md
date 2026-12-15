@@ -74,6 +74,13 @@ $ ./static-binary | python3 xgb.py --tdp 240
 Since all possible outputs are infered directly into a dict the model is highly
 performant to use in inline reporting scenarios.
 
+To get the Wattage for a single utilization supply it as an argument without `--`. `xgb.py` then prints only that value and exits:
+```
+$ python3 xgb.py --tdp 240 50
+```
+The utilization must be between 0 and 100 and is rounded to two decimals. This can not be combined with `--energy`,
+`--autoinput`, `--dump` or `--dump-hashmap`.
+
 Use `--turbo yes` or `--turbo no` if you know whether Turbo Boost is enabled on the CPU. Without
 the flag the model does not use Turbo Boost as a feature.
 
@@ -112,13 +119,17 @@ Keep these limits in mind:
 ### Demo Reporter
 
 If you want to use the demo reporter to read the CPU utilization there is a C reporter
-in the `demo-reporter` directory.
+in the `demo-reporter` directory (`cpu-utilization.c` for Linux, `cpu-utilization_mac.c` for macOS).
+Prebuilt static Linux binaries (`static-binary-linux-amd64` / `-arm64`) are included.
 
-Compile it with `gcc cpu-utilization.c`
+Compile it with `make` in the `demo-reporter` directory. It builds a static binary on Linux (`static-binary-linux-<amd64|arm64>`) and `static-binary-macos-<amd64|arm64>` on macOS (macOS can not link fully static). `make docker-linux` builds both Linux architectures through Docker.
 
-Then run it with `./a.out`
+Then run it with the binary, e.g. `./static-binary-linux-amd64`. It prints the system CPU utilization in percent once per interval (`-i` in ms, default 1000).
 
-Or feed it directly to the model with: `./a.out | python3 model.py --tdp ....`
+Or feed it directly to the model with: `./static-binary-linux-amd64 | python3 xgb.py --tdp ....`
+
+The reporters work like the CPU utilization reporters of the Green Metrics Tool, but calculate the utilization
+themselves and print only the number. `-x` prepends a timestamp, which `xgb.py` cannot read.
 
 
 ## Overview
@@ -283,8 +294,8 @@ If you cannot find out specific parameters the best thing is: Write an email to 
 
 - Model uses SPECPower raw data
     + It is stored in `./spec-power-data` (git submodule). The model trains on `./spec-power-data/data/spec_data_cleaned.csv`
-    + The current training data holds 489 machines: Of the 924 valid Single Node results in the raw data only those with hardware available from 2018 on are used
-    + 300 machines are Intel, 182 AMD and 7 ARM (6 Ampere and 1 NVIDIA)
+    + The current training data holds 530 machines: Of the 931 valid Single Node results in the raw data only those with a CPU from Skylake (Intel, 2015) on are used. CPUs before Skylake are too different from today's CPUs. The data pipeline drops all results with hardware available before 2016 and, by name, the Haswell and Broadwell CPUs (Xeon E5 / E7 v3 and v4) that were still sold in 2016 and 2017
+    + 332 machines are Intel, 191 AMD and 7 ARM (6 Ampere and 1 NVIDIA)
     + The TDP is not part of SPECPower. It comes from CPU spec sheets and a manually maintained lookup file
     + The training data from 2022 (619 machines) is kept as a backup in `./spec-power-data/data/legacy`. It is the last version with an `Architecture` column
     + See the repo for details and if needed manual data update
@@ -449,7 +460,7 @@ they are about the same.
 
 ## Assumptions & Limitations
 - The model was trained on the SPECpower dataset which almost exclusively includes compute focussed machines. This means it will not be accurate for memory-heavy machines like database servers or ML machines that tend to use GPUs/TPUs or even ASICS
-- The training data only contains hardware available from 2018 on, so the model is likely less accurate for older machines. Also only 7 of the 489 machines use ARM CPUs.
+- The training data only contains CPUs from Skylake (2015) on, so the model is likely less accurate for older machines. Only 34 machines have hardware from 2016 and 2017, and only 7 of the 530 machines use ARM CPUs.
 - The main input variable for the model is CPU utilization. This metric is only reliable if the system frequencies do not change much. See our in depth article about [usefulness of CPU Utilization as a metric](https://www.green-coding.berlin/case-studies/cpu-utilization-usefulness/)
 - SPECPower machines tend to be rather tuned and do not necessarily represent the reality of current datacenter configurations. So you are likely to get a too small value than a too high value. This was also detailed in the analysis earlier in the README, where we talk about the turned off features.
 - If you are in a shared resource system like a Virtual Machine the model will assume a linear fraction of the load. This is debateable and might need improvement. See the discussion here: https://github.com/green-coding-solutions/spec-power-model/issues/4
