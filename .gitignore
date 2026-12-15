@@ -3,3 +3,6 @@
 __pycache__
 sftp-config.json
 tests/tmp
+demo-reporter/cpu-utilization-*
+TODO.md
+.claude/
