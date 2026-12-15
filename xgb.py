@@ -92,6 +92,11 @@ if __name__ == '__main__':
 
     parser = argparse.ArgumentParser()
 
+    parser.add_argument('utilization',
+        nargs='?',
+        type=float,
+        help='One-shot mode: CPU utilization (0-100) to print the Wattage for and exit. Reads from STDIN if omitted'
+    )
     parser.add_argument('--cpu-chips', type=int, help='Number of CPU chips. Used as a model feature unless --split-chips is set')
     parser.add_argument('--split-chips',
         action='store_true',
@@ -145,7 +150,13 @@ if __name__ == '__main__':
 
     args = parser.parse_args()
 
-    if args.silent:
+    if args.utilization is not None and not 0 <= args.utilization <= 100:
+        parser.error('Utilization must be between 0 and 100')
+
+    if args.utilization is not None and (args.energy or args.autoinput or args.dump or args.dump_hashmap):
+        parser.error('A one-shot utilization can not be combined with --energy, --autoinput, --dump or --dump-hashmap')
+
+    if args.silent or args.utilization is not None:
         set_silent()
 
     if args.auto:
@@ -178,7 +189,7 @@ if __name__ == '__main__':
                 There is another way to get the cpu utilization by using the host_processor_info call.
                 Psutils uses host_statistics so intervals under 0.5 are not sensible. We have opened a discussion here:
                 https://github.com/giampaolo/psutil/issues/2368
-                If you want a higher resolution you can use the cpu_utilization_mac.c file in the demo-reporter folder.
+                If you want a higher resolution you can use the cpu-utilization_mac.c file in the demo-reporter folder.
               ''')
         sys.exit(1)
 
@@ -214,6 +225,10 @@ if __name__ == '__main__':
 
     inferred_predictions = infer_predictions(trained_model, Z)
     interpolated_predictions = interpolate_predictions(inferred_predictions)
+
+    if args.utilization is not None:
+        print(interpolated_predictions[round(args.utilization, 2)] * args.vhost_ratio)
+        sys.exit(0)
 
     input_source = sys.stdin
     if args.autoinput:
