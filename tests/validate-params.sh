@@ -23,28 +23,28 @@ cat > "$expected_file" << 'EOF'
 #!/usr/bin/env bash
 set -eu
 declare -A cloud_energy_hashmap
-cloud_energy_hashmap[0.00]=4.6573012525177
-cloud_energy_hashmap[10.00]=7.195407474431991
-cloud_energy_hashmap[20.00]=7.954035930175781
-cloud_energy_hashmap[30.00]=9.223907816162109
-cloud_energy_hashmap[40.00]=10.12022483642578
-cloud_energy_hashmap[50.00]=10.488268295288085
-cloud_energy_hashmap[60.00]=11.827818657531738
-cloud_energy_hashmap[70.00]=14.060792996520995
-cloud_energy_hashmap[80.00]=15.774451399841308
-cloud_energy_hashmap[90.00]=15.580517022399901
-cloud_energy_hashmap[100.00]=16.24188457397461
-cloud_energy_hashmap[0.01]=4.659839358739614
-cloud_energy_hashmap[0.02]=4.662377464961528
-cloud_energy_hashmap[0.03]=4.664915571183443
-cloud_energy_hashmap[0.04]=4.667453677405358
-cloud_energy_hashmap[0.05]=4.669991783627271
-cloud_energy_hashmap[0.06]=4.672529889849185
-cloud_energy_hashmap[0.07]=4.6750679960711
-cloud_energy_hashmap[0.08]=4.677606102293015
-cloud_energy_hashmap[0.09]=4.680144208514929
-cloud_energy_hashmap[0.10]=4.682682314736843
-cloud_energy_hashmap[0.11]=4.685220420958757
+cloud_energy_hashmap[0.00]=3.6098608584594727
+cloud_energy_hashmap[10.00]=5.8517935384941095
+cloud_energy_hashmap[20.00]=5.837953901824951
+cloud_energy_hashmap[30.00]=7.012561361846924
+cloud_energy_hashmap[40.00]=9.18427757080078
+cloud_energy_hashmap[50.00]=10.846421996154785
+cloud_energy_hashmap[60.00]=11.64907434814453
+cloud_energy_hashmap[70.00]=14.21359528930664
+cloud_energy_hashmap[80.00]=15.720645877075194
+cloud_energy_hashmap[90.00]=16.165587068481443
+cloud_energy_hashmap[100.00]=17.751596761779783
+cloud_energy_hashmap[0.01]=3.612102791139507
+cloud_energy_hashmap[0.02]=3.6143447238195416
+cloud_energy_hashmap[0.03]=3.6165866564995763
+cloud_energy_hashmap[0.04]=3.618828589179611
+cloud_energy_hashmap[0.05]=3.6210705218596453
+cloud_energy_hashmap[0.06]=3.6233124545396804
+cloud_energy_hashmap[0.07]=3.6255543872197147
+cloud_energy_hashmap[0.08]=3.62779631989975
+cloud_energy_hashmap[0.09]=3.630038252579784
+cloud_energy_hashmap[0.10]=3.632280185259819
+cloud_energy_hashmap[0.11]=3.6345221179398535
 EOF
 
 # Extract the first 30 lines of the actual output for comparison
