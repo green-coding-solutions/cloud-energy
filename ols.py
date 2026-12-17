@@ -59,7 +59,10 @@ def train_model(data, cpu_chips, ram, tdp, cpu_threads, *, params, log=False):
     # Every parameter interacts with utilization, so it can change the slope of the power curve and not only shift
     # it. With a single shared slope small machines get the slope of the big servers and go negative at idle.
     target = 'np.log(power)' if log else 'power'
-    formula = f"{target} ~ utilization * ({' + '.join(terms)})" if terms else f"{target} ~ utilization"
+    # There is no standalone utilization term, so the first categorical parameter gets one slope per level instead of
+    # differences to the reference level.
+    params_formula = ' + '.join(terms)
+    formula = f"{target} ~ {params_formula} + utilization:({params_formula})" if terms else f"{target} ~ utilization"
 
     return smf.ols(formula=formula, data=data).fit()
 
