@@ -14,6 +14,9 @@ logger = logging.getLogger(__name__)
 logger.addHandler(logging.StreamHandler())
 logger.setLevel(logging.INFO)
 
+# In learning curves on the 1 and 2 chip machines the error rises quickly with fewer training machines than this
+MIN_MACHINES = 30
+
 MIN_POWER_WATTS = 0.01
 
 def train_model(Z, split_chips, cpu_chips):
@@ -24,12 +27,16 @@ def train_model(Z, split_chips, cpu_chips):
     X = pd.get_dummies(X, columns=['CPUMake', 'FormFactor', 'Vendor', 'PowerProfile'])
 
     if split_chips:
-        logger.info('Training data will be restricted to the following amount of chips: %d', split_chips)
+        logger.info('Training data will be restricted to the following amount of chips: %d', cpu_chips)
 
         X = X[X.CPUChips == cpu_chips] # Fit a model for every amount of CPUChips
 
     if X.empty:
-        raise RuntimeError(f"The training data does not contain any servers with a chips amount ({split_chips}). Please select a different amount.")
+        raise RuntimeError(f"The training data does not contain any servers with a chips amount ({cpu_chips}). Please select a different amount.")
+
+    machines = X['Result_ID'].nunique()
+    if split_chips and machines < MIN_MACHINES:
+        logger.warning('--split-chips leaves only %d machines with %d chips to train on (recommended: at least %d). The model mostly memorizes these machines. Only use the estimates if your machine is identical to one in the training data. For any other machine they are unreliable.', machines, cpu_chips, MIN_MACHINES)
 
     y = X.power
 

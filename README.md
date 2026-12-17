@@ -91,6 +91,11 @@ estimate than `--turbo yes`, so do not read the difference between the two as th
 
 `--cpu-chips` is a normal model feature. Add `--split-chips` to train the model only on machines with the same amount
 of chips instead (the behaviour before this flag existed). `--split-chips` needs `--cpu-chips` or `--auto`.
+`ols.py` supports the flag too (needs `--cpu-chips`, as it has no `--auto`).
+Both scripts print a warning to stderr if the split leaves too few machines to train on: fewer than 30 in `xgb.py`, and
+fewer than 20 or 3 per parameter (whichever is higher) in `ols.py`. XGBoost then mostly memorizes the few machines it has seen. Only use the
+estimates if your machine is identical to one in the training data, as they are unreliable for any other machine.
+The linear model in `ols.py` does not memorize, so its estimates are only approximate even for identical machines.
 
 Three more optional flags describe the server. Without them the model does not use these features. `--auto` does not
 detect them.
@@ -148,7 +153,7 @@ Currently the model supports following variables:
 - CPU Chips `[integer [1,)]`
     + The CPU chips installed on the mainboard. Most machines have either 1 or 2.
     + If you do not know this value rather leave it off.
-    + In `xgb.py` it is a model feature like the other parameters. With `--split-chips` the model is instead trained only
+    + It is a model feature like the other parameters. With `--split-chips` the model is instead trained only
       on the machines with the same amount of chips. The training data has 173 machines with 1 chip, 268 with 2,
       41 with 4 (all Intel) and 7 with 8 (all Intel), so a split model for 4 or 8 chips is trained on very few machines.
 - CPU Threads `[integer [1,)]`
