@@ -242,17 +242,6 @@ if __name__ == '__main__':
         print(interpolated_predictions[round(args.utilization, 2)] * args.vhost_ratio)
         sys.exit(0)
 
-    input_source = sys.stdin
-    if args.autoinput:
-        import psutil
-        def cpu_utilization():
-            while True:
-                cpu_util = psutil.cpu_percent(args.interval)
-                yield str(cpu_util)
-
-        input_source = cpu_utilization()
-
-
     if args.dump:
         for key, val in interpolated_predictions.items():
             print(key, ':', val*args.vhost_ratio, flush=True)
@@ -266,8 +255,20 @@ if __name__ == '__main__':
             print(f'cloud_energy_hashmap[{key:.2f}]={val*args.vhost_ratio}', flush=True)
         sys.exit(0)
 
+    input_source = input
+    if args.autoinput:
+        import psutil
+        def cpu_utilization(_):
+            cpu_util = psutil.cpu_percent(args.interval)
+            return str(cpu_util)
+
+        input_source = cpu_utilization
+
+
     current_time = time.time_ns()
-    for line in input_source:
+    while True:
+        line = input_source("> ")
+
         utilization = float(line.strip())
         if utilization < 0 or utilization > 100:
             raise ValueError("Utilization can not be over 100%. If you have multiple CPU cores please divide by cpu count.")
