@@ -44,17 +44,22 @@ def train_model(Z, split_chips, cpu_chips):
 
     logger.info('Model will be trained on the following columns and restrictions: \n%s', Z)
 
-#    params = {
-#      'max_depth': 10,
-#      'learning_rate': 0.3037182109676833,
-#      'n_estimators': 792,
-#      'min_child_weight': 1,
-#      'random_state': 762
-#    }
-    params = {} # we see no strong improvements with hyperparamters tuned by optune
+
+    params = {} # we see no strong improvements with hyperparamters tuned by optuna and thus set params to default
+
+    # Setting an intercept is something that could be helpful in the data theoretically as no machine starts
+    # at 0 W. So setting a 10p, 25p or even simply the lowest value could theoretically lead to quicker convergence.
+    # However setting this param is generally not recommended anymore if training data is sufficient.
+    # With an un-split dataset we have no such problem. But with --split-chips --cpu-chips 8 it might actually be helpful
+    # However in training we could not see any benefit neither in accuarcy nor in used boosted rounds
+    # 1600 would be the auto determine intercept for --split-chips --cpu-chips 8 in testing on 18. Dec 2026
+    # params['base_score'] = 1600
 
     model = XGBRegressor(**params)
     model.fit(X,y)
+
+    logger.info('Model intercept: %f', model.intercept_[0])
+    logger.info('Used boosting rounds: %d', model.get_booster().num_boosted_rounds())
 
     return model
 
