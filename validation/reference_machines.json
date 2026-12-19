@@ -1,0 +1,279 @@
+{
+  "_comment": "Reference power [W] at utilization [%] for validate_reference_machines.py. \"utilization\" is the value fed to xgb.py; for GMT machines it is the measured mean CPU utilization of that phase, not the nominal label.",
+  "machines": [
+    {
+      "name": "fujitsu-tx1330-m2",
+      "sample": "in",
+      "description": "Same model and CPU as GMT machine 14 (CO2 Benchmarking 2.0, Fujitsu TX1330 M2, E3-1240L v5). Hardware from 2016: in the training data since the cut-off moved from 2018 to CPUs before Skylake (Dec 2026); not in the training data before. Params as in the training data.",
+      "source": {
+        "type": "spec_power",
+        "result_id": "power_ssj2008-20151214-00707",
+        "model": "FUJITSU Server PRIMERGY TX1330 M2",
+        "cpu": "Intel Xeon E3-1240L v5",
+        "url": "https://www.spec.org/power_ssj2008/results/res2016q1/power_ssj2008-20151214-00707.html",
+        "data": "spec-power-data/data/spec_data_cleaned.csv"
+      },
+      "params": {
+        "cpu_chips": 1,
+        "cpu_freq": 2100,
+        "cpu_threads": 8,
+        "cpu_cores": 4,
+        "tdp": 25,
+        "ram": 16,
+        "release_year": 2016,
+        "cpu_make": "intel",
+        "turbo": "yes",
+        "form_factor": "Tower",
+        "vendor": "fujitsu",
+        "power_profile": "balanced"
+      },
+      "points": [
+        {
+          "label": "0%",
+          "utilization": 0.0,
+          "power": 16.1
+        },
+        {
+          "label": "50%",
+          "utilization": 50.0,
+          "power": 27.0
+        },
+        {
+          "label": "100%",
+          "utilization": 100.0,
+          "power": 47.2
+        }
+      ]
+    },
+    {
+      "name": "gtx-like",
+      "sample": "in",
+      "description": "Comparable to GMT machine 11 (GTX-1080, i5-9600K): 6 cores, 3.7 GHz, 32 GB, 2018, non-Fujitsu",
+      "source": {
+        "type": "spec_power",
+        "result_id": "power_ssj2008-20181225-00874",
+        "model": "ThinkSystem SR150",
+        "cpu": "Intel Xeon E-2176G",
+        "data": "spec-power-data/data/spec_data_cleaned.csv @ 9c02635"
+      },
+      "params": {
+        "cpu_chips": 1,
+        "cpu_freq": 3700,
+        "cpu_threads": 12,
+        "cpu_cores": 6,
+        "tdp": 80,
+        "ram": 32,
+        "release_year": 2018,
+        "cpu_make": "intel",
+        "turbo": "no",
+        "form_factor": "1U",
+        "vendor": "lenovo",
+        "power_profile": "balanced"
+      },
+      "points": [
+        {
+          "label": "0%",
+          "utilization": 0.0,
+          "power": 16.8
+        },
+        {
+          "label": "50%",
+          "utilization": 50.0,
+          "power": 35.0
+        },
+        {
+          "label": "100%",
+          "utilization": 100.0,
+          "power": 87.2
+        }
+      ]
+    },
+    {
+      "name": "high-performance",
+      "sample": "in",
+      "description": "Same model and CPU as GMT machine 13 (High Performance Benchmarking, Fujitsu TX1330 M4, E-2176G)",
+      "source": {
+        "type": "spec_power",
+        "result_id": "power_ssj2008-20181125-00870",
+        "model": "FUJITSU Server PRIMERGY TX1330 M4",
+        "cpu": "Intel Xeon E-2176G",
+        "data": "spec-power-data/data/spec_data_cleaned.csv @ 9c02635"
+      },
+      "params": {
+        "cpu_chips": 1,
+        "cpu_freq": 3700,
+        "cpu_threads": 12,
+        "cpu_cores": 6,
+        "tdp": 80,
+        "ram": 16,
+        "release_year": 2018,
+        "cpu_make": "intel",
+        "turbo": "no",
+        "form_factor": "Tower",
+        "vendor": "fujitsu",
+        "power_profile": "power-saver"
+      },
+      "points": [
+        {
+          "label": "0%",
+          "utilization": 0.0,
+          "power": 14.9
+        },
+        {
+          "label": "50%",
+          "utilization": 50.0,
+          "power": 30.8
+        },
+        {
+          "label": "100%",
+          "utilization": 100.0,
+          "power": 72.9
+        }
+      ]
+    },
+    {
+      "name": "gmt-14-co2-benchmarking",
+      "sample": "out",
+      "description": "GMT cluster machine 14, latest measurement control workload",
+      "source": {
+        "type": "gmt_control_workload",
+        "machine_id": 14,
+        "run_id": "7f2a7c46-c7b8-4d46-9a93-df2007ba6397",
+        "model": "CO2 Benchmarking 2.0 - TX1330 M2",
+        "cpu": "Intel Xeon E3-1240L v5",
+        "url": "https://metrics.green-coding.io/stats.html?id=7f2a7c46-c7b8-4d46-9a93-df2007ba6397",
+        "metrics": "psu_power_ac_mcp_machine (mean), cpu_utilization_procfs_system (mean)"
+      },
+      "params": {
+        "cpu_chips": 1,
+        "cpu_freq": 2100,
+        "cpu_threads": 4,
+        "cpu_cores": 4,
+        "tdp": 25,
+        "ram": 8,
+        "release_year": 2015,
+        "cpu_make": "intel",
+        "turbo": "no",
+        "form_factor": "Tower",
+        "vendor": "fujitsu",
+        "power_profile": "power-saver"
+      },
+      "points": [
+        {
+          "label": "0%",
+          "utilization": 0.33,
+          "power": 17.009,
+          "phase": "[IDLE]"
+        },
+        {
+          "label": "50%",
+          "utilization": 50.27,
+          "power": 22.163,
+          "phase": "Stress 2 Threads"
+        },
+        {
+          "label": "100%",
+          "utilization": 75.34,
+          "power": 24.304,
+          "phase": "Stress 8 Threads Time Limit 600"
+        }
+      ]
+    },
+    {
+      "name": "gmt-11-gtx-1080",
+      "sample": "out",
+      "description": "GMT cluster machine 11, latest measurement control workload",
+      "source": {
+        "type": "gmt_control_workload",
+        "machine_id": 11,
+        "run_id": "06650352-16c8-41d9-a813-27e23f069bf7",
+        "model": "ML/AI Benchmarking - GTX-1080 (MSI MS-7B98 desktop)",
+        "cpu": "Intel Core i5-9600K",
+        "url": "https://metrics.green-coding.io/stats.html?id=06650352-16c8-41d9-a813-27e23f069bf7",
+        "metrics": "psu_power_ac_mcp_machine (mean), cpu_utilization_procfs_system (mean)"
+      },
+      "params": {
+        "cpu_chips": 1,
+        "cpu_freq": 3700,
+        "cpu_threads": 6,
+        "cpu_cores": 6,
+        "tdp": 95,
+        "ram": 32,
+        "release_year": 2018,
+        "cpu_make": "intel",
+        "turbo": "no",
+        "form_factor": "Tower",
+        "vendor": "other",
+        "power_profile": "power-saver"
+      },
+      "points": [
+        {
+          "label": "0%",
+          "utilization": 0.37,
+          "power": 39.266,
+          "phase": "[IDLE]"
+        },
+        {
+          "label": "50%",
+          "utilization": 50.14,
+          "power": 64.566,
+          "phase": "Stress 3 Threads"
+        },
+        {
+          "label": "100%",
+          "utilization": 83.66,
+          "power": 77.773,
+          "phase": "Stress 8 Threads Time Limit 600"
+        }
+      ]
+    },
+    {
+      "name": "gmt-13-high-performance",
+      "sample": "out",
+      "description": "GMT cluster machine 13, latest measurement control workload",
+      "source": {
+        "type": "gmt_control_workload",
+        "machine_id": 13,
+        "run_id": "de88b858-9953-4b46-9c48-078c9b5887f4",
+        "model": "High Performance Benchmarking - TX1330 M4",
+        "cpu": "Intel Xeon E-2176G",
+        "url": "https://metrics.green-coding.io/stats.html?id=de88b858-9953-4b46-9c48-078c9b5887f4",
+        "metrics": "psu_power_ac_mcp_machine (mean), cpu_utilization_procfs_system (mean)"
+      },
+      "params": {
+        "cpu_chips": 1,
+        "cpu_freq": 3700,
+        "cpu_threads": 6,
+        "cpu_cores": 6,
+        "tdp": 80,
+        "ram": 64,
+        "release_year": 2018,
+        "cpu_make": "intel",
+        "turbo": "no",
+        "form_factor": "Tower",
+        "vendor": "fujitsu",
+        "power_profile": "power-saver"
+      },
+      "points": [
+        {
+          "label": "0%",
+          "utilization": 0.06,
+          "power": 21.74,
+          "phase": "[IDLE]"
+        },
+        {
+          "label": "50%",
+          "utilization": 49.79,
+          "power": 44.324,
+          "phase": "Stress 3 Threads"
+        },
+        {
+          "label": "100%",
+          "utilization": 83.39,
+          "power": 57.852,
+          "phase": "Stress 8 Threads Time Limit 600"
+        }
+      ]
+    }
+  ]
+}
