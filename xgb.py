@@ -3,6 +3,7 @@
 import sys
 import os
 import time
+import json
 import logging
 import platform
 import pandas as pd
@@ -45,7 +46,6 @@ def train_model(Z, split_chips, cpu_chips):
     logger.info('Model will be trained on the following columns and restrictions: \n%s', Z)
 
 
-    params = {} # we see no strong improvements with hyperparamters tuned by optuna and thus set params to default
 
     # Setting an intercept is something that could be helpful in the data theoretically as no machine starts
     # at 0 W. So setting a 10p, 25p or even simply the lowest value could theoretically lead to quicker convergence.
@@ -53,15 +53,23 @@ def train_model(Z, split_chips, cpu_chips):
     # With an un-split dataset we have no such problem. But with --split-chips --cpu-chips 8 it might actually be helpful
     # However in training we could not see any benefit neither in accuarcy nor in used boosted rounds
     # 1600 would be the auto determine intercept for --split-chips --cpu-chips 8 in testing on 18. Dec 2026
+    # params = {}
     # params['base_score'] = 1600
 
-    model = XGBRegressor(**params)
+    model = XGBRegressor() # supply **params here if changed above
     model.fit(X,y)
+
+    config = json.loads(model.get_booster().save_config())
+    tree_params = config["learner"]["gradient_booster"]["tree_train_param"]
 
     logger.info('Model intercept: %f', model.intercept_[0])
     logger.info('Used boosting rounds: %d', model.get_booster().num_boosted_rounds())
+    logger.info("max_depth: %s", tree_params["max_depth"])
+    logger.info("min_child_weight: %s", tree_params["min_child_weight"])
+    logger.info("gamma: %s", tree_params["min_split_loss"])
 
     return model
+
 
 def infer_predictions(model, Z):
 
@@ -233,8 +241,6 @@ if __name__ == '__main__':
 
     trained_model = train_model(Z, args.split_chips, args.cpu_chips)
 
-    logger.info('Infering all predictions to dictionary')
-
     inferred_predictions = infer_predictions(trained_model, Z)
     interpolated_predictions = interpolate_predictions(inferred_predictions)
 
@@ -266,6 +272,8 @@ if __name__ == '__main__':
 
 
     current_time = time.time_ns()
+    logger.info('-------------------------------------------------------------')
+    logger.info('Model is ready to go. Type in a CPU % value between 0 and 100. The output will be the estimated power in Watts')
     while True:
         line = input_source("> ")
 
