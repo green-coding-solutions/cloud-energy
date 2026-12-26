@@ -153,7 +153,7 @@ def check_against_cli(combos, amount):
                 value = int(value)
             args.append(f"--{switch}={value}")
 
-        table = run_xgb(sys.executable, os.path.join(HERE, '..', 'xgb.py'), args, [])
+        table, _ = run_xgb(sys.executable, os.path.join(HERE, '..', 'xgb.py'), args, [])
         estimate = pd.Series(predict(combo), index=DATA.index)[machine.index]
         for utilization, ours in zip(machine.utilization, estimate):
             theirs = lookup(table, utilization)

@@ -10,6 +10,9 @@ Pass --xgb several times to compare versions side by side, e.g. a worktree of an
     python3 validation/validate_reference_machines.py --xgb now=xgb.py --xgb before=/tmp/xgb-before/xgb.py --flags basic
 
 --flags basic only passes flags that also older versions of xgb.py know (before --turbo / --vendor / ... existed).
+
+Whatever a successful xgb.py run prints to stderr (e.g. that --split-chips leaves too few machines to train on) is
+repeated below the table of that machine with the label of the version. The summary shows how many machines are affected.
 """
 # pylint: disable=invalid-name
 
@@ -30,6 +33,7 @@ def build_args(params, flag_set):
     return args
 
 def run_xgb(python, xgb_path, machine_args, extra_args):
+    """Returns the --dump table and the lines that xgb.py printed to stderr. With --silent these are only warnings"""
     xgb_path = os.path.abspath(xgb_path)
     cmd = [python, xgb_path, *machine_args, *extra_args, '--silent', '--dump']
     # cwd is the folder of xgb.py, so that older versions find their training data with relative paths too
@@ -48,7 +52,7 @@ def run_xgb(python, xgb_path, machine_args, extra_args):
             continue
     if not table:
         raise RuntimeError(f"No --dump output from {' '.join(cmd)}:\n{res.stdout}\n{res.stderr}")
-    return table
+    return table, [line.strip() for line in res.stderr.splitlines() if line.strip()]
 
 def lookup(table, utilization):
     key = round(utilization, 2)
@@ -81,6 +85,7 @@ def main():
 
     extra_args = args.extra_args.split()
     errors = {(label, sample): [] for label, _ in versions for sample in ('in', 'out')}
+    warned = dict.fromkeys(errors, 0) # amount of machines where xgb.py printed a warning
 
     for machine in machines:
         machine_args = build_args(machine['params'], args.flags)
@@ -92,16 +97,22 @@ def main():
             header += f" | {label[:12]:>12} W {'diff W':>8} {'diff %':>7}"
         print(header)
 
-        tables = [run_xgb(args.python, path, machine_args, extra_args) for _, path in versions]
+        runs = [run_xgb(args.python, path, machine_args, extra_args) for _, path in versions]
         for point in machine['points']:
             ref = point['power']
             line = f"   {point['label']:>5} {point['utilization']:>7.2f} {ref:>8.2f}"
-            for (label, _), table in zip(versions, tables):
+            for (label, _), (table, _) in zip(versions, runs):
                 est = lookup(table, point['utilization'])
                 diff = est - ref
                 errors[(label, machine['sample'])].append((diff, diff / ref * 100))
                 line += f" | {est:>14.2f} {diff:>+8.2f} {diff / ref * 100:>+6.1f}%"
             print(line)
+
+        for (label, _), (_, diagnostics) in zip(versions, runs):
+            if diagnostics:
+                warned[(label, machine['sample'])] += 1
+            for diagnostic in diagnostics:
+                print(f"   WARNING from {label} for {machine['name']}: {diagnostic}")
 
     print('\n## Summary (mean absolute error, mean signed error)')
     for (label, sample), errs in errors.items():
@@ -110,7 +121,10 @@ def main():
         mae = sum(abs(d) for d, _ in errs) / len(errs)
         mape = sum(abs(p) for _, p in errs) / len(errs)
         bias = sum(p for _, p in errs) / len(errs)
-        print(f"   {label:>12} {sample:>3}-sample: MAE {mae:6.2f} W | MAPE {mape:5.1f}% | bias {bias:+5.1f}% | n={len(errs)}")
+        line = f"   {label:>12} {sample:>3}-sample: MAE {mae:6.2f} W | MAPE {mape:5.1f}% | bias {bias:+5.1f}% | n={len(errs)}"
+        if warned[(label, sample)]:
+            line += f" | WARNING: xgb.py warned for {warned[(label, sample)]} machine(s), see above"
+        print(line)
 
 if __name__ == '__main__':
     main()
