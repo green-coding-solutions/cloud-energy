@@ -45,7 +45,6 @@ def train_model(Z, split_chips, cpu_chips, verbose=False):
 
     logger.info('Model will be trained on the following columns and restrictions: \n%s', Z)
 
-
     # Setting an intercept is something that could be helpful in the data theoretically as no machine starts
     # at 0 W. So setting a 10p, 25p or even simply the lowest value could theoretically lead to quicker convergence.
     # However setting this param is generally not recommended anymore if training data is sufficient.
