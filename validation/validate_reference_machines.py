@@ -22,8 +22,8 @@ import os
 import subprocess
 import sys
 
-BASIC_FLAGS = ['cpu_chips', 'cpu_freq', 'cpu_threads', 'cpu_cores', 'tdp', 'ram', 'release_year', 'cpu_make']
-FULL_FLAGS = BASIC_FLAGS + ['turbo']
+BASIC_FLAGS = ['cpu_chips', 'cpu_freq', 'cpu_threads', 'cpu_cores', 'tdp', 'ram', 'release_year', 'cpu_make', 'turbo']
+FULL_FLAGS = BASIC_FLAGS + ['form_factor', 'vendor', 'power_profile']
 
 def build_args(params, flag_set):
     args = []
