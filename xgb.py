@@ -182,7 +182,11 @@ if __name__ == '__main__':
     if args.utilization is not None and (args.energy or args.autoinput or args.dump or args.dump_hashmap):
         parser.error('A one-shot utilization can not be combined with --energy, --autoinput, --dump or --dump-hashmap')
 
-    if args.silent or args.dump or args.dump_hashmap or args.utilization is not None:
+    if args.verbose and (args.dump or args.dump_hashmap):
+        parser.error('--verbose can not be combined with --dump or --dump-hashmap')
+
+    # One-shot mode is silent by default, but must not swallow the output of --verbose
+    if args.silent or args.dump or args.dump_hashmap or (args.utilization is not None and not args.verbose):
         set_silent()
 
     if args.auto:

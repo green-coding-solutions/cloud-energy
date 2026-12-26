@@ -119,6 +119,9 @@ $ python3 validation/validate_reference_machines.py --flags basic --extra-args=-
 
 ### Optional flags
 
+Use `--verbose` to print details of the trained model to STDERR. It can not be combined with `--dump` or
+`--dump-hashmap`, and `--silent` suppresses it.
+
 Use `--turbo yes` or `--turbo no` if you know whether Turbo Boost is enabled on the CPU. Without
 the flag the model does not use Turbo Boost as a feature.
 
