@@ -7,6 +7,7 @@ Every --xgb is run once per machine with --dump, and the estimate is read at the
 Pass --xgb several times to compare versions side by side, e.g. a worktree of an older commit:
 
     git worktree add /tmp/xgb-before <commit>
+    git -C /tmp/xgb-before submodule update --init  # the training data is not part of a new worktree
     python3 validation/validate_reference_machines.py --xgb now=xgb.py --xgb before=/tmp/xgb-before/xgb.py --flags basic
 
 --flags basic only passes flags that also older versions of xgb.py know (before --turbo / --vendor / ... existed).
