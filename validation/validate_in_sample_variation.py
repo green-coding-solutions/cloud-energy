@@ -71,6 +71,8 @@ def use_cached_training_data():
     # xgb.train_model() reads the CSV on every call, which would take longer than the training itself
     xgb.pd.read_csv = lambda *_args, **_kwargs: DATA
     xgb.set_silent()
+    # The --split-chips warning would be printed once per model. The report has it once instead
+    xgb.logger.setLevel(xgb.logging.ERROR)
 
 def combinations(switches):
     for amount in range(len(switches) + 1):
@@ -216,6 +218,12 @@ def main():
 
     print(f"\n## Training data: {DATA.Result_ID.nunique()} machines, {len(DATA)} rows, "
           f"power {DATA.power.mean():.1f} W +/- {DATA.power.std(ddof=0):.1f} W (standard deviation)")
+    if results[SPLIT].any():
+        # Replaces the warning of xgb.py, which is silenced in use_cached_training_data()
+        for chips, machines in DATA.groupby('CPUChips').Result_ID.nunique().items():
+            if machines < xgb.MIN_MACHINES:
+                print(f"   WARNING: With split-chips the models for {chips} chips are trained on only {machines} machines (recommended: at least "
+                      f"{xgb.MIN_MACHINES}). They mostly memorize these machines and are unreliable for any other machine.")
 
     print(f"\n## Spread over all {len(results)} combinations")
     print(f"   {'':>7} {'min':>8} {'median':>8} {'max':>8}")
