@@ -12,6 +12,8 @@ The model works everywhere where Python runs but can ingest live data best on *N
 - [Installation](#installation)
   + [Rebuild Training Data](#re-build-training-data)
 - [Use](#use)
+  + [Recommended flags](#recommended-flags)
+  + [Optional flags](#optional-flags)
   + [Demo Reporter](#demo-reporter)
 - [Overview](#overview)
 - [Background](#background)
@@ -80,6 +82,42 @@ $ python3 xgb.py --tdp 240 50
 ```
 The utilization must be between 0 and 100 and is rounded to two decimals. This can not be combined with `--energy`,
 `--autoinput`, `--dump` or `--dump-hashmap`.
+
+### Recommended flags
+
+We recommend to call `xgb.py` with these flags and to add `--split-chips`:
+
+| Flag | Value |
+|------|-------|
+| `--cpu-chips` | Number of installed CPU chips |
+| `--cpu-freq` | Base frequency in MHz |
+| `--cpu-threads` | CPU threads over all chips |
+| `--cpu-cores` | Physical CPU cores over all chips |
+| `--tdp` | TDP of the CPU in Watts |
+| `--ram` | Memory in GB |
+| `--release-year` | Release year of the CPU |
+| `--cpu-make` | `intel`, `amd`, `ampere` or `nvidia` |
+| `--turbo` | `yes` or `no`: whether Turbo Boost is enabled |
+| `--split-chips` | No value. Trains only on machines with the same amount of chips |
+
+```
+$ ./static-binary | python3 xgb.py --cpu-chips 1 --cpu-freq 3700 --cpu-threads 6 --cpu-cores 6 --tdp 80 --ram 64 --release-year 2018 --cpu-make intel --turbo no --split-chips
+```
+
+- Leave out a flag if you do not know its value. `--split-chips` needs `--cpu-chips` though.
+- `--auto` tries to detect all of these values except `--release-year` and `--turbo`. You still have to add `--split-chips`.
+- Leave out `--split-chips` if `xgb.py` warns that too few machines are left to train on (currently with 8 chips), unless
+  your machine is identical to one in the training data.
+
+On the three machines in `validation/reference_machines.json` that are not in the training data, the mean absolute error
+is 27% with these flags and 38% without `--split-chips`. Also adding `--form-factor`,
+`--vendor` and `--power-profile` gives 30%. All three have one chip, so this is only an indication. To reproduce the 27%:
+
+```
+$ python3 validation/validate_reference_machines.py --flags basic --extra-args=--split-chips
+```
+
+### Optional flags
 
 Use `--turbo yes` or `--turbo no` if you know whether Turbo Boost is enabled on the CPU. Without
 the flag the model does not use Turbo Boost as a feature.
