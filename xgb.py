@@ -3,6 +3,7 @@
 import sys
 import os
 import time
+import json
 import logging
 import platform
 import pandas as pd
@@ -16,7 +17,7 @@ logger.setLevel(logging.INFO)
 
 MIN_POWER_WATTS = 0.01
 
-def train_model(Z, split_chips, cpu_chips):
+def train_model(Z, split_chips, cpu_chips, verbose=False):
 
     df = pd.read_csv(f"{os.path.dirname(os.path.abspath(__file__))}/spec-power-data/data/spec_data_cleaned.csv")
 
@@ -37,17 +38,34 @@ def train_model(Z, split_chips, cpu_chips):
 
     logger.info('Model will be trained on the following columns and restrictions: \n%s', Z)
 
-#    params = {
-#      'max_depth': 10,
-#      'learning_rate': 0.3037182109676833,
-#      'n_estimators': 792,
-#      'min_child_weight': 1,
-#      'random_state': 762
-#    }
-    params = {} # we see no strong improvements with hyperparamters tuned by optune
 
-    model = XGBRegressor(**params)
+    # Setting an intercept is something that could be helpful in the data theoretically as no machine starts
+    # at 0 W. So setting a 10p, 25p or even simply the lowest value could theoretically lead to quicker convergence.
+    # However setting this param is generally not recommended anymore if training data is sufficient.
+    # With an un-split dataset we have no such problem. But with --split-chips --cpu-chips 8 it might actually be helpful
+    # However in training we could not see any benefit neither in accuarcy nor in used boosted rounds
+    # 1600 would be the auto determine intercept for --split-chips --cpu-chips 8 in testing on 18. Dec 2026
+    # params['base_score'] = 1600
+
+    model = XGBRegressor()
     model.fit(X,y)
+
+    if verbose: # rather costly, thus behind a flag
+        df = model.get_booster().trees_to_dataframe()
+        logger.info(df[df.Feature != "Leaf"].groupby("Tree").Feature.nunique().max())
+
+        roots = df[df.Node == 0]
+        logger.info(roots[["Tree", "Feature", "Split", "Gain"]].head(10))  # root of each tree
+        logger.info(roots.Feature.value_counts())
+
+        config = json.loads(model.get_booster().save_config())
+        tree_params = config["learner"]["gradient_booster"]["tree_train_param"]
+
+        logger.info('Model intercept: %f', model.intercept_[0])
+        logger.info('Used boosting rounds: %d', model.get_booster().num_boosted_rounds())
+        logger.info("max_depth: %s", tree_params["max_depth"])
+        logger.info("min_child_weight: %s", tree_params["min_child_weight"])
+        logger.info("gamma: %s", tree_params["min_split_loss"])
 
     return model
 
@@ -147,6 +165,7 @@ if __name__ == '__main__':
     parser.add_argument('--interval', type=float, help='Interval in seconds if autoinput is used.', default=1.0)
     parser.add_argument('--dump', action='store_true', help='Dump all predicitions to STDOUT.')
     parser.add_argument('--dump-hashmap', action='store_true', help='Dump all predicitions to STDOUT as bash hashmap.')
+    parser.add_argument('--verbose', action='store_true', help='Show model training details for debugging and evaluation')
 
     args = parser.parse_args()
 
@@ -156,7 +175,7 @@ if __name__ == '__main__':
     if args.utilization is not None and (args.energy or args.autoinput or args.dump or args.dump_hashmap):
         parser.error('A one-shot utilization can not be combined with --energy, --autoinput, --dump or --dump-hashmap')
 
-    if args.silent or args.utilization is not None:
+    if args.silent or args.dump or args.dump_hashmap or args.utilization is not None:
         set_silent()
 
     if args.auto:
@@ -219,9 +238,7 @@ if __name__ == '__main__':
 
     logger.info('vHost ratio is set to %s', args.vhost_ratio)
 
-    trained_model = train_model(Z, args.split_chips, args.cpu_chips)
-
-    logger.info('Infering all predictions to dictionary')
+    trained_model = train_model(Z, args.split_chips, args.cpu_chips, args.verbose)
 
     inferred_predictions = infer_predictions(trained_model, Z)
     interpolated_predictions = interpolate_predictions(inferred_predictions)
