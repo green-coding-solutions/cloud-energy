@@ -62,6 +62,22 @@ def lookup(table, utilization):
         return table[key]
     return table[min(table, key=lambda k: abs(k - key))]
 
+def parse_versions(specs):
+    """Returns (label, path) for every [LABEL=]PATH. Automatic labels that are not unique get their position as prefix"""
+    versions = []
+    for spec in specs:
+        label, sep, path = spec.partition('=')
+        versions.append((label, path) if sep else (None, spec))
+
+    names = [label or os.path.basename(os.path.dirname(os.path.abspath(path))) for label, path in versions]
+    # prefix and not suffix, as the table header cuts labels off
+    labels = [f"{i}:{name}" if label is None and names.count(name) > 1 else name
+              for i, ((label, _), name) in enumerate(zip(versions, names), start=1)]
+    duplicates = sorted({label for label in labels if labels.count(label) > 1})
+    if duplicates:
+        raise ValueError(f"--xgb labels must be unique, but these are used more than once: {', '.join(duplicates)}")
+    return [(label, path) for label, (_, path) in zip(labels, versions)]
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -75,10 +91,14 @@ def main():
     parser.add_argument('--sample', choices=['in', 'out'], help='Only run in or out of sample machines')
     args = parser.parse_args()
 
-    versions = []
-    for spec in args.xgb or [os.path.join(here, '..', 'xgb.py')]:
-        label, sep, path = spec.partition('=')
-        versions.append((label, path) if sep else (os.path.basename(os.path.dirname(os.path.abspath(spec))), spec))
+    try:
+        versions = parse_versions(args.xgb or [os.path.join(here, '..', 'xgb.py')])
+    except ValueError as exc:
+        parser.error(str(exc))
+    if len(versions) > 1:
+        print('## Versions')
+        for label, path in versions:
+            print(f"   {label}: {os.path.abspath(path)}")
 
     with open(args.reference, encoding='utf-8') as f:
         machines = json.load(f)['machines']
@@ -86,7 +106,8 @@ def main():
         machines = [m for m in machines if m['sample'] == args.sample]
 
     extra_args = args.extra_args.split()
-    errors = {(label, sample): [] for label, _ in versions for sample in ('in', 'out')}
+    # by position in versions, so that versions never share their errors
+    errors = {(i, sample): [] for i in range(len(versions)) for sample in ('in', 'out')}
     warned = dict.fromkeys(errors, 0) # amount of machines where xgb.py printed a warning
 
     for machine in machines:
@@ -103,29 +124,30 @@ def main():
         for point in machine['points']:
             ref = point['power']
             line = f"   {point['label']:>5} {point['utilization']:>7.2f} {ref:>8.2f}"
-            for (label, _), (table, _) in zip(versions, runs):
+            for i, (table, _) in enumerate(runs):
                 est = lookup(table, point['utilization'])
                 diff = est - ref
-                errors[(label, machine['sample'])].append((diff, diff / ref * 100))
+                errors[(i, machine['sample'])].append((diff, diff / ref * 100))
                 line += f" | {est:>14.2f} {diff:>+8.2f} {diff / ref * 100:>+6.1f}%"
             print(line)
 
-        for (label, _), (_, diagnostics) in zip(versions, runs):
+        for i, ((label, _), (_, diagnostics)) in enumerate(zip(versions, runs)):
             if diagnostics:
-                warned[(label, machine['sample'])] += 1
+                warned[(i, machine['sample'])] += 1
             for diagnostic in diagnostics:
                 print(f"   WARNING from {label} for {machine['name']}: {diagnostic}")
 
     print('\n## Summary (mean absolute error, mean signed error)')
-    for (label, sample), errs in errors.items():
+    for (i, sample), errs in errors.items():
         if not errs:
             continue
+        label = versions[i][0]
         mae = sum(abs(d) for d, _ in errs) / len(errs)
         mape = sum(abs(p) for _, p in errs) / len(errs)
         bias = sum(p for _, p in errs) / len(errs)
         line = f"   {label:>12} {sample:>3}-sample: MAE {mae:6.2f} W | MAPE {mape:5.1f}% | bias {bias:+5.1f}% | n={len(errs)}"
-        if warned[(label, sample)]:
-            line += f" | WARNING: xgb.py warned for {warned[(label, sample)]} machine(s), see above"
+        if warned[(i, sample)]:
+            line += f" | WARNING: xgb.py warned for {warned[(i, sample)]} machine(s), see above"
         print(line)
 
 if __name__ == '__main__':
