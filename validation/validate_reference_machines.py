@@ -35,6 +35,8 @@ def build_args(params, flag_set):
 def run_xgb(python, xgb_path, machine_args, extra_args):
     """Returns the --dump table and the lines that xgb.py printed to stderr. With --silent these are only warnings"""
     xgb_path = os.path.abspath(xgb_path)
+    if os.path.dirname(python): # cwd changes below. Bare names like python3 are still looked up in PATH
+        python = os.path.abspath(python) # not realpath, as that would leave the venv
     cmd = [python, xgb_path, *machine_args, *extra_args, '--silent', '--dump']
     # cwd is the folder of xgb.py, so that older versions find their training data with relative paths too
     res = subprocess.run(cmd, capture_output=True, text=True, cwd=os.path.dirname(xgb_path), check=False)
