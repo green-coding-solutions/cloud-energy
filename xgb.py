@@ -15,6 +15,9 @@ logger = logging.getLogger(__name__)
 logger.addHandler(logging.StreamHandler())
 logger.setLevel(logging.INFO)
 
+# In learning curves on the 1 and 2 chip machines the error rises quickly with fewer training machines than this
+MIN_MACHINES = 30
+
 MIN_POWER_WATTS = 0.01
 
 def train_model(Z, split_chips, cpu_chips, verbose=False):
@@ -25,12 +28,16 @@ def train_model(Z, split_chips, cpu_chips, verbose=False):
     X = pd.get_dummies(X, columns=['CPUMake', 'FormFactor', 'Vendor', 'PowerProfile'])
 
     if split_chips:
-        logger.info('Training data will be restricted to the following amount of chips: %d', split_chips)
+        logger.info('Training data will be restricted to the following amount of chips: %d', cpu_chips)
 
         X = X[X.CPUChips == cpu_chips] # Fit a model for every amount of CPUChips
 
     if X.empty:
-        raise RuntimeError(f"The training data does not contain any servers with a chips amount ({split_chips}). Please select a different amount.")
+        raise RuntimeError(f"The training data does not contain any servers with a chips amount ({cpu_chips}). Please select a different amount.")
+
+    machines = X['Result_ID'].nunique()
+    if split_chips and machines < MIN_MACHINES:
+        logger.warning('--split-chips leaves only %d machines with %d chips to train on (recommended: at least %d). The model mostly memorizes these machines. Only use the estimates if your machine is identical to one in the training data. For any other machine they are unreliable.', machines, cpu_chips, MIN_MACHINES)
 
     y = X.power
 
@@ -68,6 +75,7 @@ def train_model(Z, split_chips, cpu_chips, verbose=False):
         logger.info("gamma: %s", tree_params["min_split_loss"])
 
     return model
+
 
 def infer_predictions(model, Z):
 
@@ -247,17 +255,6 @@ if __name__ == '__main__':
         print(interpolated_predictions[round(args.utilization, 2)] * args.vhost_ratio)
         sys.exit(0)
 
-    input_source = sys.stdin
-    if args.autoinput:
-        import psutil
-        def cpu_utilization():
-            while True:
-                cpu_util = psutil.cpu_percent(args.interval)
-                yield str(cpu_util)
-
-        input_source = cpu_utilization()
-
-
     if args.dump:
         for key, val in interpolated_predictions.items():
             print(key, ':', val*args.vhost_ratio, flush=True)
@@ -271,8 +268,22 @@ if __name__ == '__main__':
             print(f'cloud_energy_hashmap[{key:.2f}]={val*args.vhost_ratio}', flush=True)
         sys.exit(0)
 
+    input_source = input
+    if args.autoinput:
+        import psutil
+        def cpu_utilization(_):
+            cpu_util = psutil.cpu_percent(args.interval)
+            return str(cpu_util)
+
+        input_source = cpu_utilization
+
+
     current_time = time.time_ns()
-    for line in input_source:
+    logger.info('-------------------------------------------------------------')
+    logger.info('Model is ready to go. Type in a CPU % value between 0 and 100. The output will be the estimated power in Watts')
+    while True:
+        line = input_source("> ")
+
         utilization = float(line.strip())
         if utilization < 0 or utilization > 100:
             raise ValueError("Utilization can not be over 100%. If you have multiple CPU cores please divide by cpu count.")

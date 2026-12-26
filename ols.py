@@ -6,6 +6,11 @@ import statsmodels.formula.api as smf
 import pandas as pd
 import numpy as np
 
+# In learning curves on the 1 and 2 chip machines the error rises quickly with fewer training machines than this.
+# More parameters need more machines, or the model overfits.
+MIN_MACHINES = 20
+MIN_MACHINES_PER_PARAMETER = 3
+
 NUMERIC_COLUMNS = {
     'cpu_cores': 'CPUCores',
     'cpu_freq': 'HW_CPUFreq',
@@ -59,7 +64,10 @@ def train_model(data, cpu_chips, ram, tdp, cpu_threads, *, params, log=False):
     # Every parameter interacts with utilization, so it can change the slope of the power curve and not only shift
     # it. With a single shared slope small machines get the slope of the big servers and go negative at idle.
     target = 'np.log(power)' if log else 'power'
-    formula = f"{target} ~ utilization * ({' + '.join(terms)})" if terms else f"{target} ~ utilization"
+    # There is no standalone utilization term, so the first categorical parameter gets one slope per level instead of
+    # differences to the reference level.
+    params_formula = ' + '.join(terms)
+    formula = f"{target} ~ {params_formula} + utilization:({params_formula})" if terms else f"{target} ~ utilization"
 
     return smf.ols(formula=formula, data=data).fit()
 
@@ -72,7 +80,11 @@ if __name__ == '__main__':
 
     parser = argparse.ArgumentParser()
 
-    parser.add_argument('--cpu-chips', type=float, help='Number of CPUChips')
+    parser.add_argument('--cpu-chips', type=float, help='Number of CPUChips. Used as a model feature unless --split-chips is set')
+    parser.add_argument('--split-chips',
+        action='store_true',
+        help='Train only on machines with the same amount of chips as --cpu-chips instead of using it as a model feature'
+    )
     parser.add_argument('--cpu-threads', type=float, help='Number of CPU Threads')
     parser.add_argument('--cpu-cores', type=float, help='Number of CPU cores')
     parser.add_argument('--cpu-freq', type=float, help='CPU frequency')
@@ -116,6 +128,9 @@ if __name__ == '__main__':
 
     args = parser.parse_args()
 
+    if args.split_chips and args.cpu_chips is None:
+        parser.error('--split-chips needs --cpu-chips')
+
     df = load_data()
     extra_params = {arg: getattr(args, arg) for arg in list(NUMERIC_COLUMNS) + list(CATEGORICAL_COLUMNS)}
 
@@ -123,19 +138,36 @@ if __name__ == '__main__':
         parser.error(f"--cpu-chips {args.cpu_chips:g} does not exist in the training data. "
                      f"Available: {', '.join(str(c) for c in sorted(df['CPUChips'].unique()))}")
 
+    if args.split_chips:
+        # Must happen before the checks below, as not every level exists for every amount of chips
+        df = df[df['CPUChips'] == args.cpu_chips]
+
     for arg, column in CATEGORICAL_COLUMNS.items():
         if extra_params[arg] is not None and extra_params[arg] not in set(df[column]):
-            parser.error(f"--{arg.replace('_', '-')} {extra_params[arg]} does not exist in the training data. "
+            split_info = f" for {args.cpu_chips:g} chip(s)" if args.split_chips else ''
+            parser.error(f"--{arg.replace('_', '-')} {extra_params[arg]} does not exist in the training data{split_info}. "
                          f"Available: {', '.join(sorted(df[column].unique()))}")
 
-    model = train_model(df, args.cpu_chips, args.ram, args.tdp, args.cpu_threads, params=extra_params, log=args.log)
+    chips_feature = None if args.split_chips else args.cpu_chips
+    model = train_model(df, chips_feature, args.ram, args.tdp, args.cpu_threads, params=extra_params, log=args.log)
+
+    if args.split_chips:
+        machines = df['Result_ID'].nunique()
+        # Categorical parameters count once per level without the reference. The slopes are not counted again.
+        parameters = sum(1 for name in model.params.index if name != 'Intercept' and 'utilization' not in name)
+        min_machines = max(MIN_MACHINES, MIN_MACHINES_PER_PARAMETER * parameters)
+        if machines < min_machines:
+            print(f"Warning: --split-chips leaves only {machines} machines with {args.cpu_chips:g} chips to train on "
+                  f"(recommended for these parameters: at least {min_machines}). The model only "
+                  'describes these machines. Only use the estimates if your machine is identical to one in the training '
+                  'data, and even then they are approximate. For any other machine they are unreliable.', file=sys.stderr)
 
     if args.dump_stats:
         print(model.summary())
         sys.exit(0)
     my_data = pd.DataFrame({
         'utilization': [0.0],
-        'CPUChips': [args.cpu_chips],
+        'CPUChips': [chips_feature],
         'CPUThreads': [args.cpu_threads],
         'HW_MemAmountGB': [args.ram],
         'TDP' : [args.tdp],

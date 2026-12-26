@@ -14,9 +14,9 @@ streaming, inline use (e.g. in Green Metrics Tool / Eco CI).
 - `auto_detect.py`: detects machine parameters (`--auto`) from procfs/sysfs/lscpu/dmidecode.
 - `ols.py`: older linear (statsmodels OLS) variant that predicts watts from stdin like `xgb.py`. It accepts the same
   machine-parameter flags as `xgb.py` (not `--auto`, `--energy`, `--autoinput`, `--dump*`). The formula is
-  `power ~ utilization * (params)`: every parameter also changes the slope. A purely additive formula shares one slope
+  `power ~ params + utilization:(params)`: every parameter also changes the slope (no standalone utilization term). A purely additive formula shares one slope
   across all machines and predicts negative idle power for small machines. `--log` fits `log(power)` instead
-  (never negative). `--dump-stats` prints the statsmodels summary (p-values, R², AIC, ...) and exits. `statsmodels` is pinned in `requirements.txt` (not in
+  (never negative). `--split-chips` trains only on machines with the same amount of chips, as in `xgb.py`. `--dump-stats` prints the statsmodels summary (p-values, R², AIC, ...) and exits. `statsmodels` is pinned in `requirements.txt` (not in
   `requirements-docker.txt`).
 - `ols_parameter_analysis.py`: research script that fits an OLS on all parameters (numeric ones z-scored,
   categorical ones dummy coded, rare levels merged/dropped) with machine-clustered standard errors and reports
