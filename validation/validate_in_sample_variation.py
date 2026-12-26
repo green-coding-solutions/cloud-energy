@@ -23,6 +23,9 @@ here, even if they only help to memorize single machines. Do not use this to pic
 
     python3 validation/validate_in_sample_variation.py                                # everything. Trains ~180,000 models
     python3 validation/validate_in_sample_variation.py --switches cpu-chips tdp ram   # only combinations of these
+
+The full matrix is written to in_sample_variation.csv. A run with fewer switches gets its own file with the switches in the
+name, so that it does not replace the full matrix. An existing file is only replaced once the new one is complete.
 """
 # pylint: disable=invalid-name,wrong-import-position,redefined-outer-name
 
@@ -164,6 +167,29 @@ def check_against_cli(combos, amount):
                 raise RuntimeError(f"xgb.py {' '.join(args)} gives {theirs} W at {utilization}%, but this script {ours} W")
     print(f"Check: {amount} random machines and combinations match the xgb.py CLI (largest difference {worst:.4f}%)")
 
+def default_csv(switches):
+    if len(switches) == len(SWITCHES):
+        return os.path.join(HERE, 'in_sample_variation.csv')
+    return os.path.join(HERE, f"in_sample_variation.{'_'.join(switches)}.csv")
+
+def write_csv(results, path):
+    """Writes to a temporary file first, so that an interruption never leaves a partial file at path"""
+    path = os.path.realpath(path) # keep symlinks and replace their target
+    if os.path.exists(path) and not os.path.isfile(path): # e.g. /dev/null, which must not be replaced
+        results.to_csv(path, index=False, float_format='%.6g')
+        return
+
+    tmp = f"{path}.{os.getpid()}.tmp" # same folder, as os.replace is only atomic within a file system
+    try:
+        with open(tmp, 'w', encoding='utf-8', newline='') as f:
+            results.to_csv(f, index=False, float_format='%.6g')
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
 def print_table(results):
     print(f"   {'R2':>7} {'RMSE W':>7} {'floor W':>7} {'MAE W':>7} {'MAPE':>6} {'bias':>7} {'p95':>6}  switches")
     for row in results.to_dict('records'):
@@ -192,8 +218,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--switches', nargs='+', choices=list(SWITCHES), default=list(SWITCHES), metavar='SWITCH',
                         help=f"Only combine these switches. --split-chips is added with cpu-chips. Choices: {', '.join(SWITCHES)}")
-    parser.add_argument('--csv', default=os.path.join(HERE, 'in_sample_variation.csv'),
-                        help='Where to write the results of all combinations (default: validation/in_sample_variation.csv)')
+    parser.add_argument('--csv', help='Where to write the results of all combinations (default: validation/in_sample_variation.csv, '
+                                      'or validation/in_sample_variation.<switches>.csv if --switches leaves some out)')
     parser.add_argument('--top', type=int, default=10, help='How many of the best and worst combinations are printed')
     parser.add_argument('--jobs', type=int, default=os.cpu_count(), help='Parallel processes (default: all cores)')
     parser.add_argument('--check', type=int, default=10, help='How many random estimates are compared with the real CLI first')
@@ -201,6 +227,7 @@ def main():
 
     use_cached_training_data()
     switches = [switch for switch in SWITCHES if switch in args.switches]
+    csv_path = args.csv or default_csv(switches)
     combos = list(combinations(switches))
     check_against_cli(combos, args.check)
 
@@ -214,7 +241,7 @@ def main():
     print(file=sys.stderr)
 
     results = pd.DataFrame(results).sort_values(['rmse', 'switches'], ignore_index=True)
-    results.to_csv(args.csv, index=False, float_format='%.6g')
+    write_csv(results, csv_path)
 
     print(f"\n## Training data: {DATA.Result_ID.nunique()} machines, {len(DATA)} rows, "
           f"power {DATA.power.mean():.1f} W +/- {DATA.power.std(ddof=0):.1f} W (standard deviation)")
@@ -242,7 +269,7 @@ def main():
     print('\n## Average effect of adding a switch to an otherwise identical combination')
     print_switch_effects(results, switches + ([SPLIT] if 'cpu-chips' in switches else []))
 
-    print(f"\nAll combinations: {os.path.abspath(args.csv)}")
+    print(f"\nAll combinations: {os.path.abspath(csv_path)}")
 
 if __name__ == '__main__':
     main()
