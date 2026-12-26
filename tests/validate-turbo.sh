@@ -41,10 +41,12 @@ turbo no
 100.0 : 658.9216918945312
 EOF
 
-if diff -u "$actual_file" "$expected_file"; then
+if git --no-pager diff --no-index --word-diff "$actual_file" "$expected_file"; then
     echo "Validation passed: Output matches expected start."
     exit 0
 else
     echo "Validation failed: Output does not match expected start."
+    echo "Diff:"
+    git --no-pager diff --no-index --word-diff "$actual_file" "$expected_file"
     exit 1
 fi

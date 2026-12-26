@@ -947,12 +947,12 @@ EOF
 head -n 921 "$output_file" > tmp/actual_start.txt
 
 # Use diff to compare
-if diff -u tmp/actual_start.txt "$expected_file"; then
+if git --no-pager diff --no-index --word-diff tmp/actual_start.txt "$expected_file"; then
     echo "Validation passed: Output matches expected start."
     exit 0
 else
     echo "Validation failed: Output does not match expected start."
     echo "Diff:"
-    diff -u tmp/actual_start.txt "$expected_file"
+    git --no-pager diff --no-index --word-diff tmp/actual_start.txt "$expected_file"
     exit 1
 fi
